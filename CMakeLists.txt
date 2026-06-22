@@ -11,7 +11,7 @@ endif ()
 
 add_library(micro_prof INTERFACE)
 
-target_include_directories(micro_prof INTERFACE include)
+target_include_directories(micro_prof INTERFACE include/micro_prof)
 
 set(USE_ASAN OFF CACHE BOOL "Use Address Sanitizer")
 
