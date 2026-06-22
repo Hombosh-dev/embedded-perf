@@ -17,5 +17,6 @@ void run_100_times_test_function(){
 
 int main(){
     run_100_times_test_function();
+    mp::ProfilerRegistry<1024>::get().dump_to_json();
     return 0;
 }

@@ -2,8 +2,10 @@
 #include <cstdint>
 #include <chrono>
 #include <iostream>
+#include <atomic>
 
 namespace mp{
+
     template <typename T>
     concept ClockSource = requires { 
         { T::now() } -> std::integral;
@@ -20,7 +22,44 @@ namespace mp{
         return std::chrono::high_resolution_clock::now().time_since_epoch().count();
     };
 
-    template <typename Clock = StandardClock>
+    struct Record {
+        const char* name;
+        uint64_t start_time;
+        uint64_t duration;
+    };
+
+    template <size_t N>
+    class ProfilerRegistry {
+    public:
+        static ProfilerRegistry<N>& get() {
+            static ProfilerRegistry instance;
+            return instance;
+        }
+
+        void add_record(const char* name, uint64_t start, uint64_t duration) noexcept {
+            size_t idx = m_index.fetch_add(1, std::memory_order_relaxed) % N;
+            m_array[idx] = Record{name, start, duration};
+        }
+
+        void dump_to_json() const {
+            std::cout << "[\n";
+            for (const auto& r : m_array) {
+                if (r.name != nullptr) {
+                    std::cout << "  {\"name\": \"" << r.name 
+                              << "\", \"start\": " << r.start_time 
+                              << ", \"duration\": " << r.duration << "},\n";
+                }
+            }
+            std::cout << "]\n";
+        }
+
+    private:
+        std::array<Record, N> m_array{};
+        std::atomic<size_t> m_index{0};
+        ProfilerRegistry() noexcept = default;
+    };
+
+    template <ClockSource Clock = StandardClock>
     class ProfileZone {
         const char* m_name;
         uint64_t m_start;
@@ -31,12 +70,7 @@ namespace mp{
 
         ~ProfileZone() noexcept {
             uint64_t end = Clock::now();
-            uint64_t duration = end - m_start;
-            Log(m_name, duration);
-        }
-
-        static void Log(const char* name, uint64_t duration) noexcept {
-            std::cout << name << ": " << duration << "ms\n";
+            ProfilerRegistry<1024>::get().add_record(m_name, m_start, end - m_start);
         }
 
         ProfileZone(const ProfileZone&) = delete;
