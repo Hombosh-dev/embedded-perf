@@ -1,0 +1,22 @@
+name: Code Style Check
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Run clang-format check
+      uses: Dovalil/clang-format-check-action@v2
+      with:
+        source: 'src include'
+        extensions: 'hpp,cpp'
+        clangFormatVersion: 16
